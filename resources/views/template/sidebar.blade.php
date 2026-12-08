@@ -2,8 +2,11 @@
     <div class="sidebar-wrapper active">
         <div class="sidebar-header position-relative">
             <div class="d-flex justify-content-between align-items-center">
-                <div class="logo mt-2" style="font-size: 23px;">
-                    <a href="index.html">E-SURAT</a>
+                <div class="logo mt-2" style="font-size: 20px;">
+                    <a href="{{ route('dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
+                        <img src="{{ asset('assets/logo.jpeg') }}" alt="Logo" style="height: 36px; width: auto; border-radius: 6px; object-fit: contain;">
+                        <span class="fw-bold">E-SURAT</span>
+                    </a>
                 </div>
                 <div class="theme-toggle d-flex gap-2  align-items-center mt-2">
                     <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"

@@ -71,6 +71,11 @@
                             <span class="badge bg-white text-success fw-bold">
                                 <i class="bi bi-box-arrow-in-down me-1"></i>Surat Masuk
                             </span>
+                            @if (!empty($surat->kategori_surat_masuk))
+                                <span class="badge bg-light text-dark fw-bold">
+                                    {{ $surat->kategori_surat_masuk }}
+                                </span>
+                            @endif
                             @if ($surat->no_agenda)
                                 <span class="badge bg-warning text-dark font-monospace fw-bold">
                                     Agenda #{{ $surat->no_agenda }}
@@ -102,6 +107,18 @@
                             </tr>
 
                             @if ($surat->jenis_surat === 'Masuk')
+                                <tr>
+                                    <th class="text-muted small fw-bold">Kategori Surat Masuk</th>
+                                    <td>
+                                        @if (!empty($surat->kategori_surat_masuk))
+                                            <span class="badge {{ $surat->kategori_surat_masuk === 'Surat Masuk Dinas' ? 'bg-primary' : 'bg-secondary' }}">
+                                                {{ $surat->kategori_surat_masuk }}
+                                            </span>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                </tr>
                                 <tr>
                                     <th class="text-muted small fw-bold">Tanggal Terima</th>
                                     <td>

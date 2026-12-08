@@ -81,6 +81,14 @@
                         <label for="filter_tanggal_selesai" class="form-label">Tanggal Surat (Sampai)</label>
                         <input type="date" class="form-control" id="filter_tanggal_selesai" name="tanggal_selesai">
                     </div>
+                    <div class="col-md-3" id="filter_kategori_wrapper">
+                        <label for="filter_kategori_surat_masuk" class="form-label">Kategori Surat Masuk</label>
+                        <select class="form-select" id="filter_kategori_surat_masuk" name="kategori_surat_masuk">
+                            <option value="">Semua Kategori</option>
+                            <option value="Surat Masuk Dinas">Surat Masuk Dinas</option>
+                            <option value="Surat Masuk Umum">Surat Masuk Umum</option>
+                        </select>
+                    </div>
                 </form>
             </div>
         </div>
@@ -152,6 +160,17 @@
                             </label>
                             @endcan
                         </div>
+                    </div>
+
+                    <!-- Kategori Surat Masuk -->
+                    <div class="mb-3 field-masuk-only">
+                        <label for="create_kategori_surat_masuk" class="form-label fw-bold">Kategori Surat Masuk <span class="text-danger">*</span></label>
+                        <select class="form-select" id="create_kategori_surat_masuk" name="kategori_surat_masuk">
+                            <option value="" selected disabled>-- Pilih Kategori Surat Masuk --</option>
+                            <option value="Surat Masuk Dinas">Surat Masuk Dinas</option>
+                            <option value="Surat Masuk Umum">Surat Masuk Umum</option>
+                        </select>
+                        <div class="invalid-feedback" id="error_create_kategori_surat_masuk"></div>
                     </div>
 
                     <div class="row">
@@ -409,6 +428,17 @@
                         </div>
                     </div>
 
+                    <!-- Kategori Surat Masuk (Edit) -->
+                    <div class="mb-3 field-edit-masuk-only">
+                        <label for="edit_kategori_surat_masuk" class="form-label fw-bold">Kategori Surat Masuk <span class="text-danger">*</span></label>
+                        <select class="form-select" id="edit_kategori_surat_masuk" name="kategori_surat_masuk">
+                            <option value="" selected disabled>-- Pilih Kategori Surat Masuk --</option>
+                            <option value="Surat Masuk Dinas">Surat Masuk Dinas</option>
+                            <option value="Surat Masuk Umum">Surat Masuk Umum</option>
+                        </select>
+                        <div class="invalid-feedback" id="error_edit_kategori_surat_masuk"></div>
+                    </div>
+
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <!-- Input Nomor Surat Masuk (Edit) -->
@@ -639,6 +669,10 @@
                             <tr>
                                 <th style="width: 32%;" class="bg-light">Jenis Surat</th>
                                 <td id="detail_jenis_surat" class="fw-bold">-</td>
+                            </tr>
+                            <tr id="row_detail_kategori_masuk">
+                                <th class="bg-light">Kategori Surat Masuk</th>
+                                <td id="detail_kategori_masuk">-</td>
                             </tr>
                             <tr id="row_detail_no_agenda">
                                 <th class="bg-light">No. Agenda</th>
@@ -1215,6 +1249,7 @@ $(document).ready(function() {
                 $('#create_tujuan_surat').val('SMK Negeri 1 Sadaniang');
             }
             $('#create_penerima_surat').attr('required', true);
+            $('#create_kategori_surat_masuk').prop('disabled', true).removeAttr('required').val('');
             $('#create_asal_surat').removeAttr('required');
             $('#create_tanggal_terima').removeAttr('required');
             $('#create_status_disposisi').removeAttr('required');
@@ -1270,6 +1305,7 @@ $(document).ready(function() {
             $('#create_tujuan_surat').removeAttr('required');
 
             $('#create_penerima_surat').removeAttr('required');
+            $('#create_kategori_surat_masuk').prop('disabled', false).attr('required', true);
             $('#create_asal_surat').attr('required', true);
             $('#create_tanggal_terima').attr('required', true);
             $('#create_status_disposisi').attr('required', true);
@@ -1293,6 +1329,7 @@ $(document).ready(function() {
             $('#edit_tujuan_surat').attr('required', true);
 
             $('#edit_penerima_surat').attr('required', true);
+            $('#edit_kategori_surat_masuk').prop('disabled', true).removeAttr('required').val('');
             $('#edit_asal_surat').removeAttr('required');
             $('#edit_tanggal_terima').removeAttr('required');
             $('#edit_status_disposisi').removeAttr('required');
@@ -1321,6 +1358,7 @@ $(document).ready(function() {
             $('#edit_tujuan_surat').removeAttr('required');
 
             $('#edit_penerima_surat').removeAttr('required');
+            $('#edit_kategori_surat_masuk').prop('disabled', false).attr('required', true);
             $('#edit_asal_surat').attr('required', true);
             $('#edit_tanggal_terima').attr('required', true);
             $('#edit_status_disposisi').attr('required', true);
@@ -1362,6 +1400,7 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
                 d.tanggal_mulai = $('#filter_tanggal_mulai').val();
                 d.tanggal_selesai = $('#filter_tanggal_selesai').val();
                 d.status_disposisi = $('#filter_status_disposisi').val();
+                d.kategori_surat_masuk = $('#filter_kategori_surat_masuk').val();
             },
             error: function(xhr, error, code) {
                 console.error("DataTables AJAX Error:", xhr.responseText);
@@ -1402,16 +1441,19 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
             $('#breadcrumbCurrent').text('Surat Masuk');
             $('#tableCardTitle').text('Daftar Surat Masuk');
             $('#filter_disposisi_wrapper').show();
+            $('#filter_kategori_wrapper').show();
         } else if (jenis === 'Keluar') {
             $('#pageHeaderTitle').text('Surat Keluar');
             $('#breadcrumbCurrent').text('Surat Keluar');
             $('#tableCardTitle').text('Daftar Surat Keluar');
             $('#filter_disposisi_wrapper').hide();
+            $('#filter_kategori_wrapper').hide();
         } else {
             $('#pageHeaderTitle').text('Data Surat');
             $('#breadcrumbCurrent').text('Semua Surat');
             $('#tableCardTitle').text('Daftar Surat Masuk & Keluar');
             $('#filter_disposisi_wrapper').show();
+            $('#filter_kategori_wrapper').show();
         }
     }
 
@@ -1699,6 +1741,14 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
 
                     if (isMasuk) {
                         $('#detail_jenis_surat').html('<span class="badge bg-success"><i class="bi bi-box-arrow-in-down me-1"></i>Surat Masuk</span>');
+                        $('#row_detail_kategori_masuk').show();
+                        if (s.kategori_surat_masuk) {
+                            let isDinas = s.kategori_surat_masuk === 'Surat Masuk Dinas';
+                            let catBadge = isDinas ? 'bg-primary' : 'bg-secondary';
+                            $('#detail_kategori_masuk').html('<span class="badge ' + catBadge + '">' + escapeHtml(s.kategori_surat_masuk) + '</span>');
+                        } else {
+                            $('#detail_kategori_masuk').html('<span class="text-muted">-</span>');
+                        }
                         $('#row_detail_no_agenda').show();
                         $('#detail_no_agenda').html(s.no_agenda ? '<span class="badge bg-light text-primary border font-monospace fs-6"><i class="bi bi-bookmark-fill me-1"></i>Agenda #' + s.no_agenda + '</span>' : '<span class="text-muted">-</span>');
                         $('#row_detail_tanggal_terima').show();
@@ -1713,6 +1763,7 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
                         $('#detail_status_disposisi').html('<span class="badge ' + badgeClass + '">' + (s.status_disposisi || 'Belum Didisposisikan') + '</span>');
                     } else {
                         $('#detail_jenis_surat').html('<span class="badge bg-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Surat Keluar</span>');
+                        $('#row_detail_kategori_masuk').hide();
                         $('#row_detail_no_agenda').hide();
                         $('#row_detail_tanggal_terima').hide();
                         $('#row_detail_asal').hide();
@@ -1824,6 +1875,7 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
                         }
                     } else {
                         $('#edit_jenis_masuk').prop('checked', true);
+                        $('#edit_kategori_surat_masuk').val(s.kategori_surat_masuk || '');
                         $('#edit_no_agenda').val(s.no_agenda || '');
                         $('#edit_nomor_surat_input').val(s.nomor_surat);
                         $('#edit_nomor_surat').val(s.nomor_surat);

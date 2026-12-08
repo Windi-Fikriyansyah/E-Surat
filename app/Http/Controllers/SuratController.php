@@ -100,6 +100,7 @@ class SuratController extends Controller
                 'surat.id',
                 'surat.no_agenda',
                 'surat.jenis_surat',
+                'surat.kategori_surat_masuk',
                 'surat.nomor_surat',
                 'surat.tanggal_surat',
                 'surat.tanggal_terima',
@@ -168,11 +169,23 @@ class SuratController extends Controller
                 if ($request->filled('status_disposisi')) {
                     $query->where('surat.status_disposisi', $request->status_disposisi);
                 }
+
+                // 6. Filter Kategori Surat Masuk
+                if ($request->filled('kategori_surat_masuk')) {
+                    $query->where('surat.kategori_surat_masuk', $request->kategori_surat_masuk);
+                }
             })
             ->addIndexColumn()
             ->addColumn('jenis_badge', function ($row) {
                 if ($row->jenis_surat === 'Masuk') {
-                    return '<span class="badge bg-success"><i class="bi bi-box-arrow-in-down me-1"></i>Surat Masuk</span>';
+                    $html = '<span class="badge bg-success"><i class="bi bi-box-arrow-in-down me-1"></i>Surat Masuk</span>';
+                    if (!empty($row->kategori_surat_masuk)) {
+                        $isDinas = $row->kategori_surat_masuk === 'Surat Masuk Dinas';
+                        $catClass = $isDinas ? 'bg-light-primary text-primary border-primary' : 'bg-light-secondary text-secondary border-secondary';
+                        $catLabel = $isDinas ? 'Dinas' : 'Umum';
+                        $html .= '<div class="mt-1"><span class="badge border ' . $catClass . '" style="font-size: 10px;">' . e($catLabel) . '</span></div>';
+                    }
+                    return $html;
                 }
 
                 return '<span class="badge bg-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Surat Keluar</span>';
@@ -455,6 +468,7 @@ class SuratController extends Controller
 
         $validated = $request->validate([
             'jenis_surat' => ['required', Rule::in(['Masuk', 'Keluar'])],
+            'kategori_surat_masuk' => [Rule::requiredIf($request->jenis_surat === 'Masuk'), 'nullable', Rule::in(['Surat Masuk Dinas', 'Surat Masuk Umum'])],
             'nomor_surat' => ['required', 'string', 'max:255', 'unique:surat,nomor_surat'],
             'tanggal_surat' => ['required', 'date'],
             'tujuan_surat' => [Rule::requiredIf($request->jenis_surat === 'Keluar'), 'nullable', 'string', 'max:255'],
@@ -471,6 +485,8 @@ class SuratController extends Controller
         ], [
             'jenis_surat.required' => 'Jenis surat wajib dipilih.',
             'jenis_surat.in' => 'Jenis surat harus Masuk atau Keluar.',
+            'kategori_surat_masuk.required' => 'Kategori surat masuk wajib dipilih.',
+            'kategori_surat_masuk.in' => 'Kategori surat masuk harus Surat Masuk Dinas atau Surat Masuk Umum.',
             'nomor_surat.required' => 'Nomor surat wajib diisi.',
             'nomor_surat.unique' => 'Nomor surat sudah terdaftar sebelumnya.',
             'tanggal_surat.required' => 'Tanggal surat wajib diisi.',
@@ -529,6 +545,7 @@ class SuratController extends Controller
         $id = DB::table('surat')->insertGetId([
             'no_agenda' => $noAgenda,
             'jenis_surat' => $validated['jenis_surat'],
+            'kategori_surat_masuk' => $validated['jenis_surat'] === 'Masuk' ? ($validated['kategori_surat_masuk'] ?? null) : null,
             'nomor_surat' => $validated['nomor_surat'],
             'tanggal_surat' => $validated['tanggal_surat'],
             'tanggal_terima' => $validated['jenis_surat'] === 'Masuk' ? ($validated['tanggal_terima'] ?? now()->toDateString()) : null,
@@ -612,6 +629,7 @@ class SuratController extends Controller
 
         $validated = $request->validate([
             'jenis_surat' => ['required', Rule::in(['Masuk', 'Keluar'])],
+            'kategori_surat_masuk' => [Rule::requiredIf($request->jenis_surat === 'Masuk'), 'nullable', Rule::in(['Surat Masuk Dinas', 'Surat Masuk Umum'])],
             'nomor_surat' => ['required', 'string', 'max:255', Rule::unique('surat', 'nomor_surat')->ignore($id)],
             'tanggal_surat' => ['required', 'date'],
             'tujuan_surat' => [Rule::requiredIf($request->jenis_surat === 'Keluar'), 'nullable', 'string', 'max:255'],
@@ -628,6 +646,8 @@ class SuratController extends Controller
         ], [
             'jenis_surat.required' => 'Jenis surat wajib dipilih.',
             'jenis_surat.in' => 'Jenis surat harus Masuk atau Keluar.',
+            'kategori_surat_masuk.required' => 'Kategori surat masuk wajib dipilih.',
+            'kategori_surat_masuk.in' => 'Kategori surat masuk harus Surat Masuk Dinas atau Surat Masuk Umum.',
             'nomor_surat.required' => 'Nomor surat wajib diisi.',
             'nomor_surat.unique' => 'Nomor surat sudah terdaftar sebelumnya.',
             'tanggal_surat.required' => 'Tanggal surat wajib diisi.',
@@ -702,6 +722,7 @@ class SuratController extends Controller
         DB::table('surat')->where('id', $id)->update([
             'no_agenda' => $noAgenda,
             'jenis_surat' => $validated['jenis_surat'],
+            'kategori_surat_masuk' => $validated['jenis_surat'] === 'Masuk' ? ($validated['kategori_surat_masuk'] ?? null) : null,
             'nomor_surat' => $validated['nomor_surat'],
             'tanggal_surat' => $validated['tanggal_surat'],
             'tanggal_terima' => $validated['jenis_surat'] === 'Masuk' ? ($validated['tanggal_terima'] ?? null) : null,
