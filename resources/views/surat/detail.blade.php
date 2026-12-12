@@ -166,6 +166,15 @@
                                         {{ $surat->tujuan_surat ?: '-' }}
                                     </td>
                                 </tr>
+                                @if (!empty($surat->email_tujuan))
+                                    <tr>
+                                        <th class="text-muted small fw-bold">Email Tujuan</th>
+                                        <td>
+                                            <i class="bi bi-envelope-fill me-1 text-primary"></i>
+                                            <a href="mailto:{{ $surat->email_tujuan }}">{{ $surat->email_tujuan }}</a>
+                                        </td>
+                                    </tr>
+                                @endif
                             @endif
 
                             <tr>

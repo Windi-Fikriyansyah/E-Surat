@@ -261,6 +261,14 @@
                         </div>
                     </div>
 
+                    <!-- Khusus Surat Keluar: Email Tujuan (Opsional) -->
+                    <div class="mb-3 field-keluar-only d-none">
+                        <label for="create_email_tujuan" class="form-label fw-bold">Email Tujuan Penerima (Opsional)</label>
+                        <input type="email" class="form-control" id="create_email_tujuan" name="email_tujuan" placeholder="Contoh: tujuan@instansi.go.id">
+                        <small class="text-muted">Jika diisi, surat keluar beserta berkas lampirannya akan otomatis dikirim ke alamat email ini saat disimpan.</small>
+                        <div class="invalid-feedback" id="error_create_email_tujuan"></div>
+                    </div>
+
                     <div class="mb-3">
                         <label for="create_perihal" class="form-label">Perihal Surat <span class="text-danger">*</span></label>
                         <textarea class="form-control" id="create_perihal" name="perihal" rows="2" required placeholder="Contoh: Undangan Rapat Dewan Guru mengenai Penilaian Sumatif Akhir Semester (PSAS)"></textarea>
@@ -522,6 +530,14 @@
                         </div>
                     </div>
 
+                    <!-- Khusus Surat Keluar: Email Tujuan (Edit) -->
+                    <div class="mb-3 field-edit-keluar-only d-none">
+                        <label for="edit_email_tujuan" class="form-label fw-bold">Email Tujuan Penerima (Opsional)</label>
+                        <input type="email" class="form-control" id="edit_email_tujuan" name="email_tujuan" placeholder="Contoh: tujuan@instansi.go.id">
+                        <small class="text-muted">Jika diisi/diubah, surat keluar beserta lampirannya akan dikirim ke alamat email ini saat diperbarui.</small>
+                        <div class="invalid-feedback" id="error_edit_email_tujuan"></div>
+                    </div>
+
                     <div class="mb-3">
                         <label for="edit_perihal" class="form-label">Perihal Surat <span class="text-danger">*</span></label>
                         <textarea class="form-control" id="edit_perihal" name="perihal" rows="2" required></textarea>
@@ -701,6 +717,10 @@
                             <tr>
                                 <th class="bg-light" id="th_detail_tujuan">Tujuan / Penerima</th>
                                 <td id="detail_tujuan_surat" class="fw-bold">-</td>
+                            </tr>
+                            <tr id="row_detail_email_tujuan">
+                                <th class="bg-light">Email Tujuan</th>
+                                <td id="detail_email_tujuan">-</td>
                             </tr>
                             <tr>
                                 <th class="bg-light">Perihal</th>
@@ -1249,6 +1269,7 @@ $(document).ready(function() {
                 $('#create_tujuan_surat').val('SMK Negeri 1 Sadaniang');
             }
             $('#create_penerima_surat').attr('required', true);
+            $('#create_email_tujuan').prop('disabled', false);
             $('#create_kategori_surat_masuk').prop('disabled', true).removeAttr('required').val('');
             $('#create_asal_surat').removeAttr('required');
             $('#create_tanggal_terima').removeAttr('required');
@@ -1305,6 +1326,7 @@ $(document).ready(function() {
             $('#create_tujuan_surat').removeAttr('required');
 
             $('#create_penerima_surat').removeAttr('required');
+            $('#create_email_tujuan').prop('disabled', true).val('');
             $('#create_kategori_surat_masuk').prop('disabled', false).attr('required', true);
             $('#create_asal_surat').attr('required', true);
             $('#create_tanggal_terima').attr('required', true);
@@ -1329,6 +1351,7 @@ $(document).ready(function() {
             $('#edit_tujuan_surat').attr('required', true);
 
             $('#edit_penerima_surat').attr('required', true);
+            $('#edit_email_tujuan').prop('disabled', false);
             $('#edit_kategori_surat_masuk').prop('disabled', true).removeAttr('required').val('');
             $('#edit_asal_surat').removeAttr('required');
             $('#edit_tanggal_terima').removeAttr('required');
@@ -1358,6 +1381,7 @@ $(document).ready(function() {
             $('#edit_tujuan_surat').removeAttr('required');
 
             $('#edit_penerima_surat').removeAttr('required');
+            $('#edit_email_tujuan').prop('disabled', true).val('');
             $('#edit_kategori_surat_masuk').prop('disabled', false).attr('required', true);
             $('#edit_asal_surat').attr('required', true);
             $('#edit_tanggal_terima').attr('required', true);
@@ -1756,6 +1780,7 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
                         $('#row_detail_asal').show();
                         $('#detail_asal_surat').text(s.asal_surat || '-');
                         $('#row_detail_penerima').hide();
+                        $('#row_detail_email_tujuan').hide();
                         $('#th_detail_tujuan').text('Tujuan / Disposisi Kepada');
                         $('#row_detail_status_disposisi').show();
 
@@ -1769,6 +1794,8 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
                         $('#row_detail_asal').hide();
                         $('#row_detail_penerima').show();
                         $('#detail_penerima_surat').text(s.penerima_surat || '-');
+                        $('#row_detail_email_tujuan').show();
+                        $('#detail_email_tujuan').html(s.email_tujuan ? '<i class="bi bi-envelope me-1 text-primary"></i>' + escapeHtml(s.email_tujuan) : '<span class="text-muted">-</span>');
                         $('#th_detail_tujuan').text('Tujuan Surat');
                         $('#row_detail_status_disposisi').hide();
                     }
@@ -1855,6 +1882,7 @@ Agenda       : Rapat Persiapan dan Koordinasi Pelaksanaan Kegiatan.`;
                         $('#edit_nomor_bulan').val(parsed.bulan);
                         $('#edit_penerima_surat').val(s.penerima_surat || '');
                         $('#edit_tujuan_surat').val(s.tujuan_surat || '');
+                        $('#edit_email_tujuan').val(s.email_tujuan || '');
                         $('#edit_tujuan_user_id').val('').trigger('change');
                         $('#edit_isi_surat').val(s.isi_surat || '');
                         $('#edit_hari_tanggal').val(s.hari_tanggal || '');

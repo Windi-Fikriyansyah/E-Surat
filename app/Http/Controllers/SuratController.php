@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\SuratKeluarMail;
 use App\Models\User;
 use App\Notifications\SuratMasukDisposisiNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
@@ -107,6 +109,7 @@ class SuratController extends Controller
                 'surat.asal_surat',
                 'surat.penerima_surat',
                 'surat.tujuan_surat',
+                'surat.email_tujuan',
                 'surat.tujuan_disposisi',
                 'surat.perihal',
                 'surat.status_disposisi',
@@ -472,6 +475,7 @@ class SuratController extends Controller
             'nomor_surat' => ['required', 'string', 'max:255', 'unique:surat,nomor_surat'],
             'tanggal_surat' => ['required', 'date'],
             'tujuan_surat' => [Rule::requiredIf($request->jenis_surat === 'Keluar'), 'nullable', 'string', 'max:255'],
+            'email_tujuan' => ['nullable', 'email', 'max:255'],
             'tujuan_user_id' => [Rule::requiredIf($request->jenis_surat === 'Masuk'), 'nullable', 'exists:users,id'],
             'penerima_surat' => [Rule::requiredIf($request->jenis_surat === 'Keluar'), 'nullable', 'string', 'max:255'],
             'perihal' => ['required', 'string'],
@@ -492,6 +496,7 @@ class SuratController extends Controller
             'tanggal_surat.required' => 'Tanggal surat wajib diisi.',
             'penerima_surat.required' => 'Penerima surat wajib diisi.',
             'tujuan_surat.required' => 'Tujuan surat wajib diisi untuk surat keluar.',
+            'email_tujuan.email' => 'Format alamat email tujuan tidak valid.',
             'tujuan_user_id.required' => 'Tujuan / Disposisi kepada pengguna wajib dipilih untuk surat masuk.',
             'tujuan_user_id.exists' => 'Pengguna yang dipilih tidak terdaftar dalam sistem.',
             'asal_surat.required' => 'Asal surat / pengirim wajib diisi untuk surat masuk.',
@@ -553,6 +558,7 @@ class SuratController extends Controller
             'penerima_surat' => $validated['jenis_surat'] === 'Keluar' ? ($request->input('penerima_surat') ?: null) : null,
             'tujuan_user_id' => $tujuanUserId,
             'tujuan_surat' => $tujuanSuratText,
+            'email_tujuan' => $validated['jenis_surat'] === 'Keluar' ? ($validated['email_tujuan'] ?? null) : null,
             'tujuan_disposisi' => $tujuanSuratText,
             'perihal' => $validated['perihal'],
             'isi_surat' => $validated['jenis_surat'] === 'Keluar' ? ($request->input('isi_surat') ?: null) : null,
@@ -586,11 +592,33 @@ class SuratController extends Controller
             }
         }
 
+        // Kirim Email Otomatis beserta Lampiran ke Email Tujuan (khusus Surat Keluar)
+        $emailSent = false;
+        if ($validated['jenis_surat'] === 'Keluar' && !empty($validated['email_tujuan'])) {
+            try {
+                Mail::to($validated['email_tujuan'])->send(new SuratKeluarMail([
+                    'id' => $id,
+                    'nomor_surat' => $validated['nomor_surat'],
+                    'tanggal_surat' => $validated['tanggal_surat'],
+                    'penerima_surat' => $request->input('penerima_surat'),
+                    'tujuan_surat' => $tujuanSuratText,
+                    'perihal' => $validated['perihal'],
+                ], $filePath));
+                $emailSent = true;
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email surat keluar: ' . $e->getMessage());
+            }
+        }
+
         $label = $validated['jenis_surat'] === 'Keluar' ? 'Surat Keluar' : 'Surat Masuk';
+        $message = "{$label} berhasil ditambahkan.";
+        if ($emailSent) {
+            $message .= " Surat juga telah dikirim ke email {$validated['email_tujuan']}.";
+        }
 
         return response()->json([
             'success' => true,
-            'message' => "{$label} berhasil ditambahkan.",
+            'message' => $message,
             'id' => $id,
             'file_url' => $filePath ? route('surat.preview', $id) : null,
             'download_url' => $filePath ? route('surat.download', $id) : null,
@@ -633,6 +661,7 @@ class SuratController extends Controller
             'nomor_surat' => ['required', 'string', 'max:255', Rule::unique('surat', 'nomor_surat')->ignore($id)],
             'tanggal_surat' => ['required', 'date'],
             'tujuan_surat' => [Rule::requiredIf($request->jenis_surat === 'Keluar'), 'nullable', 'string', 'max:255'],
+            'email_tujuan' => ['nullable', 'email', 'max:255'],
             'tujuan_user_id' => [Rule::requiredIf($request->jenis_surat === 'Masuk'), 'nullable', 'exists:users,id'],
             'penerima_surat' => [Rule::requiredIf($request->jenis_surat === 'Keluar'), 'nullable', 'string', 'max:255'],
             'perihal' => ['required', 'string'],
@@ -653,6 +682,7 @@ class SuratController extends Controller
             'tanggal_surat.required' => 'Tanggal surat wajib diisi.',
             'penerima_surat.required' => 'Penerima surat wajib diisi.',
             'tujuan_surat.required' => 'Tujuan surat wajib diisi untuk surat keluar.',
+            'email_tujuan.email' => 'Format alamat email tujuan tidak valid.',
             'tujuan_user_id.required' => 'Tujuan / Disposisi kepada pengguna wajib dipilih untuk surat masuk.',
             'tujuan_user_id.exists' => 'Pengguna yang dipilih tidak terdaftar dalam sistem.',
             'asal_surat.required' => 'Asal surat / pengirim wajib diisi untuk surat masuk.',
@@ -730,6 +760,7 @@ class SuratController extends Controller
             'penerima_surat' => $validated['jenis_surat'] === 'Keluar' ? ($request->input('penerima_surat') ?: null) : null,
             'tujuan_user_id' => $tujuanUserId,
             'tujuan_surat' => $tujuanSuratText,
+            'email_tujuan' => $validated['jenis_surat'] === 'Keluar' ? ($validated['email_tujuan'] ?? null) : null,
             'tujuan_disposisi' => $tujuanSuratText,
             'perihal' => $validated['perihal'],
             'isi_surat' => $validated['jenis_surat'] === 'Keluar' ? ($request->input('isi_surat') ?: null) : null,
@@ -761,11 +792,33 @@ class SuratController extends Controller
             }
         }
 
+        // Kirim Email Otomatis jika email tujuan surat keluar baru diisi atau berubah
+        $emailSent = false;
+        if ($validated['jenis_surat'] === 'Keluar' && !empty($validated['email_tujuan']) && $surat->email_tujuan !== $validated['email_tujuan']) {
+            try {
+                Mail::to($validated['email_tujuan'])->send(new SuratKeluarMail([
+                    'id' => $id,
+                    'nomor_surat' => $validated['nomor_surat'],
+                    'tanggal_surat' => $validated['tanggal_surat'],
+                    'penerima_surat' => $request->input('penerima_surat'),
+                    'tujuan_surat' => $tujuanSuratText,
+                    'perihal' => $validated['perihal'],
+                ], $filePath));
+                $emailSent = true;
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email surat keluar: ' . $e->getMessage());
+            }
+        }
+
         $label = $validated['jenis_surat'] === 'Keluar' ? 'Surat Keluar' : 'Surat Masuk';
+        $message = "Data {$label} berhasil diperbarui.";
+        if ($emailSent) {
+            $message .= " Surat juga telah dikirim ke email {$validated['email_tujuan']}.";
+        }
 
         return response()->json([
             'success' => true,
-            'message' => "Data {$label} berhasil diperbarui.",
+            'message' => $message,
             'id' => $id,
             'file_url' => $filePath ? route('surat.preview', $id) : null,
             'download_url' => $filePath ? route('surat.download', $id) : null,
